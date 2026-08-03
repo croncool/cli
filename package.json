@@ -1,0 +1,43 @@
+{
+  "name": "croncool",
+  "version": "1.0.0",
+  "private": false,
+  "description": "croncool cli to manage cron jobs and more",
+  "license": "Apache-2.0",
+  "repository": "github:croncool/cli",
+  "homepage": "https://www.cron.cool/developers/",
+  "author": "Croncool",
+  "type": "commonjs",
+  "main": "./dist/index.js",
+  "bin": {
+    "croncool": "./dist/index.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "develop": "node index.js",
+    "prepublishOnly": "npm run build",
+    "publish:npm": "npm publish --access public",
+    "publish:repo": "node scripts/publishCli.mjs"
+  },
+  "files": [
+    "dist",
+    "skills"
+  ],
+  "keywords": [
+    "cron",
+    "cron-jobs",
+    "scheduler"
+  ],
+  "dependencies": {
+    "commander": "8.3.0",
+    "fs-extra": "10.1.0",
+    "node-localstorage": "2.2.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.4",
+    "eslint": "10.8.0"
+  }
+}
