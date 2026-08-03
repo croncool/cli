@@ -17,7 +17,7 @@ Requires Node.js 18 or newer.
 ## Quick start
 
 ```bash
-croncool login            # opens the browser to authorize the CLI
+croncool login            # browser or API-key login (asks which)
 croncool projects list    # your projects with their ids
 croncool jobs list --projectId PROJECT_ID
 ```
@@ -30,28 +30,62 @@ Found 2 job(s):
 
 ## Authentication
 
-`croncool login` starts a temporary localhost server, opens your browser to
-app.cron.cool, and receives the session tokens on the redirect back. If the
-browser does not open, the login URL is printed so you can visit it by hand.
-Tokens are stored in `~/.croncool/` and refreshed automatically when they
-expire; `croncool logout` clears them. A `401` error ending with
-"Not logged in?" means there is no valid session — run `croncool login` and
-retry.
+Two ways in, both stored in `~/.croncool/`:
+
+- **Browser** — `croncool login --browser` starts a temporary localhost
+  server, opens app.cron.cool to authorize, and receives the session tokens
+  on the redirect back. If the browser does not open, the login URL is
+  printed so you can visit it by hand. Tokens are refreshed automatically
+  when they expire.
+- **API key** — `croncool login --with-key` prompts (masked) for an API key
+  secret from a project's API-keys page on app.cron.cool, verifies it with
+  one authenticated call, and stores it. The secret is never accepted as a
+  command argument — argv leaks into shell history and `ps` listings.
+
+Headless environments (CI, agents) skip `login` entirely and export
+`CRONCOOL_API_KEY=<key secret>` instead — the key is read from the
+environment at request time. When several credentials exist the stored
+browser session wins, then the stored key, then the environment variable.
+
+Plain `croncool login` on an interactive terminal asks which method to use.
+Without a terminal and without credentials, commands fail immediately with
+exit code 1 and instructions on stderr — nothing blocks waiting for a
+browser. `croncool logout` clears the stored session and any stored key
+secret (an exported `CRONCOOL_API_KEY` stays in effect and the CLI says so).
+
+New API keys default to read-only scopes: `jobs execute` and `jobs delete`
+need the key widened on the project's API-keys page.
+
+## JSON output and exit codes
+
+Every data subcommand accepts `--json`: real, parseable JSON on stdout with
+no color — pipe it to `jq` or `JSON.parse`. Mutations print a small result
+object such as `{ "ok": true, "id": "…", "executed": true }`. Errors always
+go to stderr with exit code 1; under `--json` the error is a single JSON
+line: `{"error":{"message":"…","status":404}}`.
+
+```bash
+croncool jobs list --json | jq '.[].expression'
+croncool schema                # the whole command tree as JSON
+croncool schema jobs list      # one subtree: options, arguments, subcommands
+```
 
 ## Commands
 
 ### Session
 
 ```bash
-croncool login    # log in via browser; tokens land in ~/.croncool/
-croncool logout   # clear the stored session
+croncool login               # interactive choice of browser vs API key
+croncool login --browser     # browser flow; tokens land in ~/.croncool/
+croncool login --with-key    # masked prompt for an API key secret
+croncool logout              # clear the stored session and stored key
 ```
 
 ### Projects
 
 ```bash
 croncool projects list                    # list projects with name and id
-croncool projects get [projectIdOrName]   # one project (or all) as a raw object dump
+croncool projects get [projectIdOrName]   # one project (or all) as an object dump
 croncool projects read <projectIdOrName>  # formatted view: organizationId, countryCode, timestamps
 ```
 
@@ -59,7 +93,7 @@ croncool projects read <projectIdOrName>  # formatted view: organizationId, coun
 
 ```bash
 croncool jobs list                        # 10 most recent jobs (-n/--limit, --projectId)
-croncool jobs get <jobId>                 # one job as a raw object dump
+croncool jobs get <jobId>                 # one job as an object dump
 croncool jobs get --projectId <id> -n 20  # no jobId: dump an array of jobs
 croncool jobs read <jobId>                # formatted view: schedule, url, method, enabled,
                                           #   last execution, timestamps
@@ -68,13 +102,20 @@ croncool jobs delete <jobId>              # delete the job (no confirmation prom
 ```
 
 `--projectId` can be omitted when a `croncool.json` supplies it — see
-Configuration below. `get` prints the object in Node's inspect format —
-readable, but not strict JSON.
+Configuration below. All of these take `--json`; without it `get` prints
+Node's inspect format — readable, but not strict JSON.
 
 `execute` sends the HTTP request configured on the job right away; the
 downstream target runs for real, so double-check the job id first with
 `croncool jobs read`. `delete` removes the job immediately and cannot be
 undone.
+
+### Introspection
+
+```bash
+croncool schema                # print the command tree as JSON
+croncool schema <command...>   # print one command's subtree
+```
 
 ### Skills
 
@@ -124,8 +165,9 @@ Or paste this into your `AGENTS.md` / `CLAUDE.md`:
 Use the `croncool` CLI for Croncool data: projects, scheduled jobs, their
 schedules and last execution status. Run
 `npx croncool skills get croncool` for the full guide, and
-`croncool --help` for the command reference. Log in once with
-`croncool login`.
+`croncool schema` for the command tree as JSON. Add `--json` to any data
+command for parseable output. Auth: `croncool login` once, or export
+`CRONCOOL_API_KEY` in headless environments.
 ```
 
 Prefer a connector? The Croncool MCP server at `https://mcp.cron.cool/mcp`

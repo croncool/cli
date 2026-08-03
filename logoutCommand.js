@@ -1,22 +1,12 @@
 /* Copyright 2013 - 2026 Waiterio LLC */
-const commander = require('commander')
-const clearSession = require('./session/clearSession.js')
+const agentfirstLogoutCommand = require('@monorepool/agentfirst/logoutCommand.js')
+const { binaryName, envKeyName, session } = require('./cliConfig.js')
 
+// Clears ~/.croncool/ — the browser session and any stored API key secret. A
+// CRONCOOL_API_KEY exported in the shell stays in effect and the shared
+// factory says so instead of silently staying authenticated.
 function logoutCommand() {
-  const command = new commander.Command('logout')
-  command.action(async () => {
-    try {
-      console.log('logout')
-
-      clearSession()
-
-      console.log('logged out')
-    } catch (error) {
-      console.log('error', error)
-    }
-  })
-
-  return command
+  return agentfirstLogoutCommand({ binaryName, envKeyName, session })
 }
 
 module.exports = logoutCommand

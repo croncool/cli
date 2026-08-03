@@ -1,82 +1,18 @@
 /* Copyright 2013 - 2026 Waiterio LLC */
+const createRequest = require('@monorepool/agentfirst/request.js')
 const getApiUrl = require('./getApiUrl.js')
-const getAccessToken = require('./session/getAccessToken.js')
-const getRefreshToken = require('./session/getRefreshToken.js')
-const setAccessToken = require('./session/setAccessToken.js')
-const setRefreshToken = require('./session/setRefreshToken.js')
+const { binaryName, envKeyName, session } = require('./cliConfig.js')
 
-async function refreshAccessToken() {
-  const refreshToken = getRefreshToken()
-  if (!refreshToken) return null
-
-  const basic = Buffer.from(refreshToken).toString('base64')
-  const response = await fetch(`${getApiUrl()}/api/refresh-access-token`, {
-    method: 'POST',
-    headers: { Authorization: `Token ${basic}` },
-  })
-
-  if (!response.ok) return null
-
-  const result = await response.json()
-  if (result.accessToken) setAccessToken(result.accessToken)
-  if (result.refreshToken) setRefreshToken(result.refreshToken)
-  return result.accessToken
-}
-
-async function fetchOnce(method, urlPath, body, accessToken) {
-  const url = urlPath.startsWith('https://')
-    ? urlPath
-    : `${getApiUrl()}${urlPath.startsWith('/') ? '' : '/'}${urlPath}`
-
-  const headers = { 'Content-Type': 'application/json' }
-  // Croncool API expects `Authorization: Token <base64(jwt)>`.
-  if (accessToken) {
-    headers.Authorization = `Token ${Buffer.from(accessToken).toString('base64')}`
-  }
-
-  return fetch(url, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  })
-}
-
-async function request(method, urlPath, body) {
-  let accessToken = getAccessToken()
-  let response = await fetchOnce(method, urlPath, body, accessToken)
-
-  let refreshed = false
-  if (response.status === 401 && getRefreshToken()) {
-    accessToken = await refreshAccessToken()
-    if (accessToken) {
-      refreshed = true
-      response = await fetchOnce(method, urlPath, body, accessToken)
-    }
-  }
-
-  if (!response.ok) {
-    const text = await response.text().catch(() => '')
-    let message = `${method} ${urlPath} → ${response.status}: ${text}`
-    // A 401 without a stored session — or after a failed refresh — means the
-    // user simply is not logged in; say so instead of leaving a raw 401.
-    if (response.status === 401 && !refreshed) {
-      message += ' — Not logged in? Run `croncool login` first.'
-    }
-    throw new Error(message)
-  }
-
-  if (response.status === 204) return null
-
-  const contentType = response.headers.get('content-type') || ''
-  if (contentType.includes('application/json')) {
-    return response.json()
-  }
-  return response.text()
-}
-
-module.exports = {
-  get: urlPath => request('GET', urlPath),
-  post: (urlPath, body) => request('POST', urlPath, body),
-  put: (urlPath, body) => request('PUT', urlPath, body),
-  del: (urlPath, body) => request('DELETE', urlPath, body),
-}
+// The CLI stays self-contained: it does not import @croncool/client (that
+// chain pulls in @monorepool/env/ports.js, which would leak the internal
+// product roster into the public esbuild bundle). The shared transport is
+// dual-mode:
+//
+//   token mode — stored browser session: `Authorization: Token base64(jwt)`
+//                with a transparent refresh on 401
+//   key mode   — stored or CRONCOOL_API_KEY secret: `Basic base64(secret)`
+//
+// A stored session wins over the environment key, so a globally exported
+// CRONCOOL_API_KEY cannot silently hijack an interactive login. Errors carry
+// `.status` and `.body`, and terminal 401/403s append the login hint.
+module.exports = createRequest({ getApiUrl, session, envKeyName, binaryName })

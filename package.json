@@ -1,6 +1,6 @@
 {
   "name": "croncool",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": false,
   "description": "croncool cli to manage cron jobs and more",
   "license": "Apache-2.0",
@@ -37,6 +37,7 @@
     "node-localstorage": "2.2.1"
   },
   "devDependencies": {
+    "@monorepool/agentfirst": "0.0.0",
     "esbuild": "0.25.4",
     "eslint": "10.8.0"
   }
