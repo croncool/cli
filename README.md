@@ -28,6 +28,16 @@ Found 2 job(s):
 2. nightly-report [cron(0 3 * * ? *)] (64a1f2c9e4b0a1b2c3d4e5f7)
 ```
 
+## Signing up
+
+No account yet? Create one from the terminal — the generated password prints
+exactly once, and the session is stored so every other command works
+immediately:
+
+```bash
+croncool signup --email ops@example.com --json
+```
+
 ## Authentication
 
 Two ways in, both stored in `~/.croncool/`:
@@ -75,6 +85,7 @@ croncool schema jobs list      # one subtree: options, arguments, subcommands
 ### Session
 
 ```bash
+croncool signup --email ops@example.com   # create an account and log in
 croncool login               # interactive choice of browser vs API key
 croncool login --browser     # browser flow; tokens land in ~/.croncool/
 croncool login --with-key    # masked prompt for an API key secret

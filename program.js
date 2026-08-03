@@ -6,6 +6,7 @@ const jobsCommand = require('./jobsCommand.js')
 const loginCommand = require('./loginCommand.js')
 const logoutCommand = require('./logoutCommand.js')
 const projectsCommand = require('./projectsCommand.js')
+const signupCommand = require('./signupCommand.js')
 const packageJson = require('./package.json')
 
 // The assembled program, exported before parsing so both index.js (which
@@ -21,6 +22,7 @@ program
   .addCommand(loginCommand())
   .addCommand(logoutCommand())
   .addCommand(projectsCommand())
+  .addCommand(signupCommand())
   // baseDirectory must be this package's own directory: in dev it resolves
   // <cli>/skills (or the canonical ../skills/public/skills fallback), and
   // after esbuild inlines the factory it resolves dist/../skills — the
