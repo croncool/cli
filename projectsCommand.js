@@ -1,44 +1,73 @@
 /* Copyright 2013 - 2026 Waiterio LLC */
-const { inspect } = require('node:util')
-const commander = require('commander')
-const { fail, printJson, withJson } = require('@monorepool/agentfirst/output.js')
-const ensureAuth = require('./ensureAuth.js')
-const api = require('./request.js')
+import { inspect } from 'node:util'
+
+import { fail, printJson, withJson } from '@monorepool/agentfirst/output.js'
+import * as commander from 'commander'
+
+import ensureAuth from './ensureAuth.js'
+import api from './request.js'
+
+const projectOptionFields = Object.freeze([
+  'logo',
+  'colorPrimary',
+  'colorSecondary',
+  'workflowServiceUrl',
+  'iframeUrlJob',
+])
+
+function withProjectOptions(command) {
+  return command
+    .option('--logo <url>', 'project logo URL')
+    .option('--color-primary <hex>', 'primary brand color (#rrggbb)')
+    .option('--color-secondary <hex>', 'secondary brand color (#rrggbb)')
+    .option('--workflow-service-url <url>', 'durable-workflow callback origin')
+    .option('--iframe-url-job <url>', 'job detail iframe URL template')
+}
+
+function getProjectChanges(options) {
+  return Object.fromEntries(
+    projectOptionFields
+      .filter(field => options[field] !== undefined)
+      .map(field => [field, options[field]]),
+  )
+}
 
 function projectsCommand() {
   const command = new commander.Command('projects')
   command.description('manage projects')
 
   // croncool projects list
-  withJson(
-    command.command('list').description('list projects'),
-  ).action(async options => {
-    try {
-      await ensureAuth()
+  withJson(command.command('list').description('list projects')).action(
+    async options => {
+      try {
+        await ensureAuth()
 
-      const projects = await api.get('/api/projects')
+        const projects = await api.get('/api/projects')
 
-      if (options.json) {
-        printJson(projects)
-      } else if (projects.length === 0) {
-        console.log('No projects found')
-      } else {
-        console.log(`Found ${projects.length} project(s):`)
-        projects.forEach((project, index) => {
-          const name = project.name || project._id
-          console.log(`${index + 1}. ${name} (${project._id})`)
-        })
+        if (options.json) {
+          printJson(projects)
+        } else if (projects.length === 0) {
+          console.log('No projects found')
+        } else {
+          console.log(`Found ${projects.length} project(s):`)
+          projects.forEach((project, index) => {
+            const name = project.name || project._id
+            console.log(`${index + 1}. ${name} (${project._id})`)
+          })
+        }
+      } catch (error) {
+        fail(error, { json: options.json })
       }
-    } catch (error) {
-      fail(error, { json: options.json })
-    }
-  })
+    },
+  )
 
   // croncool projects get [projectIdOrName]
   withJson(
     command
       .command('get [projectIdOrName]')
-      .description('get projects (raw JSON), or a single project by id or name'),
+      .description(
+        'get projects (raw JSON), or a single project by id or name',
+      ),
   ).action(async (projectIdOrName, options) => {
     try {
       await ensureAuth()
@@ -101,10 +130,18 @@ function projectsCommand() {
       console.log()
 
       const fields = []
-      if (project.organizationId) fields.push(`${cyan('organizationId')}  ${project.organizationId}`)
-      if (project.countryCode) fields.push(`${cyan('countryCode')}  ${project.countryCode}`)
-      if (project.creationTime) fields.push(`${cyan('created')}  ${project.creationTime}`)
-      if (project.lastEditTime) fields.push(`${cyan('edited')}   ${project.lastEditTime}`)
+      if (project.organizationId) {
+        fields.push(`${cyan('organizationId')}  ${project.organizationId}`)
+      }
+      if (project.countryCode) {
+        fields.push(`${cyan('countryCode')}  ${project.countryCode}`)
+      }
+      if (project.creationTime) {
+        fields.push(`${cyan('created')}  ${project.creationTime}`)
+      }
+      if (project.lastEditTime) {
+        fields.push(`${cyan('edited')}   ${project.lastEditTime}`)
+      }
 
       if (fields.length > 0) {
         fields.forEach(line => console.log(line))
@@ -116,7 +153,93 @@ function projectsCommand() {
     }
   })
 
+  // croncool projects create <name> [--color-primary ...] [--color-secondary ...]
+  withJson(
+    withProjectOptions(
+      command
+        .command('create <name>')
+        .description('create a project with optional brand and callback data'),
+    ),
+  ).action(async (name, options) => {
+    try {
+      await ensureAuth()
+
+      const project = await api.post('/api/projects', {
+        name,
+        ...getProjectChanges(options),
+      })
+
+      if (options.json) {
+        printJson({
+          ok: true,
+          id: project._id,
+          name: project.name,
+          colorPrimary: project.colorPrimary,
+          colorSecondary: project.colorSecondary,
+        })
+
+        return
+      }
+
+      console.log(`Created project: ${project.name} (${project._id})`)
+    } catch (error) {
+      fail(error, { json: options.json })
+    }
+  })
+
+  // croncool projects update <projectIdOrName> [--color-primary ...] [--color-secondary ...]
+  withJson(
+    withProjectOptions(
+      command
+        .command('update <projectIdOrName>')
+        .description('update a project without replacing unspecified fields'),
+    ).option('--name <name>', 'rename the project'),
+  ).action(async (projectIdOrName, options) => {
+    try {
+      await ensureAuth()
+
+      const existing = await api.get(`/api/projects/${projectIdOrName}`)
+
+      if (!existing) {
+        throw new Error(`Project ${projectIdOrName} not found`)
+      }
+
+      const changes = {
+        ...(options.name === undefined ? {} : { name: options.name }),
+        ...getProjectChanges(options),
+      }
+
+      if (Object.keys(changes).length === 0) {
+        throw new Error('Nothing to update. Pass at least one project option.')
+      }
+
+      const project = await api.put(`/api/projects/${existing._id}`, {
+        ...existing,
+        ...changes,
+        _id: existing._id,
+        lastEditTime: new Date().toISOString(),
+      })
+
+      if (options.json) {
+        printJson({
+          ok: true,
+          id: project._id,
+          name: project.name,
+          colorPrimary: project.colorPrimary,
+          colorSecondary: project.colorSecondary,
+          changed: Object.keys(changes).sort(),
+        })
+
+        return
+      }
+
+      console.log(`Updated project: ${project.name} (${project._id})`)
+    } catch (error) {
+      fail(error, { json: options.json })
+    }
+  })
+
   return command
 }
 
-module.exports = projectsCommand
+export default projectsCommand

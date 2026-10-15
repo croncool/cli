@@ -17,7 +17,7 @@ Requires Node.js 18 or newer.
 ## Quick start
 
 ```bash
-croncool login            # browser or API-key login (asks which)
+croncool login            # browser, another device, or API key (asks which)
 croncool projects list    # your projects with their ids
 croncool jobs list --projectId PROJECT_ID
 ```
@@ -40,13 +40,23 @@ croncool signup --email ops@example.com --json
 
 ## Authentication
 
-Two ways in, both stored in `~/.croncool/`:
+Three ways in, all stored in `~/.croncool/`:
 
 - **Browser** — `croncool login --browser` starts a temporary localhost
   server, opens app.cron.cool to authorize, and receives the session tokens
   on the redirect back. If the browser does not open, the login URL is
-  printed so you can visit it by hand. Tokens are refreshed automatically
-  when they expire.
+  printed so you can visit it by hand. The same screen shows a one-time code
+  too, so the login can also be approved from another device. Tokens are
+  refreshed automatically when they expire.
+- **Another device** — `croncool login --device` is for a terminal whose
+  browser you cannot use: a remote desktop without copy and paste, an SSH
+  session, a server. It prints a link, a QR code and a one-time code such as
+  `WDJB-MJHT`. Scan the QR code with your phone, or open app.cron.cool/cli on
+  any device where you are signed in to Croncool and type the code; check
+  that the code matches the terminal and approve. The terminal logs itself in
+  within a couple of seconds. Nothing is typed or pasted on the remote
+  machine. The code works once and expires after ten minutes, and the session
+  only ever travels encrypted to the terminal that asked for it.
 - **API key** — `croncool login --with-key` prompts (masked) for an API key
   secret from a project's API-keys page on app.cron.cool, verifies it with
   one authenticated call, and stores it. The secret is never accepted as a
@@ -60,7 +70,7 @@ browser session wins, then the stored key, then the environment variable.
 Plain `croncool login` on an interactive terminal asks which method to use.
 Without a terminal and without credentials, commands fail immediately with
 exit code 1 and instructions on stderr — nothing blocks waiting for a
-browser. `croncool logout` clears the stored session and any stored key
+browser (`croncool login --device` still works there). `croncool logout` clears the stored session and any stored key
 secret (an exported `CRONCOOL_API_KEY` stays in effect and the CLI says so).
 
 New API keys default to read-only scopes: `jobs execute` and `jobs delete`
@@ -86,8 +96,9 @@ croncool schema jobs list      # one subtree: options, arguments, subcommands
 
 ```bash
 croncool signup --email ops@example.com   # create an account and log in
-croncool login               # interactive choice of browser vs API key
+croncool login               # interactive choice: browser, another device or API key
 croncool login --browser     # browser flow; tokens land in ~/.croncool/
+croncool login --device      # approve the login from a phone or another computer
 croncool login --with-key    # masked prompt for an API key secret
 croncool logout              # clear the stored session and stored key
 ```
@@ -98,7 +109,13 @@ croncool logout              # clear the stored session and stored key
 croncool projects list                    # list projects with name and id
 croncool projects get [projectIdOrName]   # one project (or all) as an object dump
 croncool projects read <projectIdOrName>  # formatted view: organizationId, countryCode, timestamps
+croncool projects create <name> --logo <url> --color-primary '#386FA4' --color-secondary '#FFD60A'
+croncool projects update <projectIdOrName> --color-primary '#386FA4' --color-secondary '#FFD60A'
 ```
+
+`create` and `update` also accept `--workflow-service-url` and
+`--iframe-url-job`. `update` reads and merges the complete project before it
+writes, preserving every field that was not named on the command line.
 
 ### Jobs
 

@@ -1,14 +1,18 @@
 /* Copyright 2013 - 2026 Waiterio LLC */
-const { inspect } = require('node:util')
-const commander = require('commander')
-const { fail, printJson, withJson } = require('@monorepool/agentfirst/output.js')
-const ensureAuth = require('./ensureAuth.js')
-const getConfig = require('./getConfig.js')
-const api = require('./request.js')
+import { inspect } from 'node:util'
+
+import { fail, printJson, withJson } from '@monorepool/agentfirst/output.js'
+import * as commander from 'commander'
+
+import ensureAuth from './ensureAuth.js'
+import getConfig from './getConfig.js'
+import api from './request.js'
 
 function getJobsPath(projectId) {
   const parameters = {}
-  if (projectId) parameters.projectId = projectId
+  if (projectId) {
+    parameters.projectId = projectId
+  }
   const query = new URLSearchParams(parameters).toString()
   return query ? `/api/jobs?${query}` : '/api/jobs'
 }
@@ -131,15 +135,33 @@ function jobsCommand() {
       console.log()
 
       const fields = []
-      if (job.schedule) fields.push(`${cyan('schedule')}  ${job.schedule}`)
-      if (job.url) fields.push(`${cyan('url')}  ${job.url}`)
-      if (job.method) fields.push(`${cyan('method')}  ${job.method}`)
-      if (job.enabled != null) fields.push(`${cyan('enabled')}  ${job.enabled}`)
-      if (job.projectId) fields.push(`${cyan('projectId')}  ${job.projectId}`)
-      if (job.lastExecutionTime) fields.push(`${cyan('lastExecution')}  ${job.lastExecutionTime}`)
-      if (job.lastExecutionStatus) fields.push(`${cyan('lastStatus')}  ${job.lastExecutionStatus}`)
-      if (job.creationTime) fields.push(`${cyan('created')}  ${job.creationTime}`)
-      if (job.lastEditTime) fields.push(`${cyan('edited')}   ${job.lastEditTime}`)
+      if (job.schedule) {
+        fields.push(`${cyan('schedule')}  ${job.schedule}`)
+      }
+      if (job.url) {
+        fields.push(`${cyan('url')}  ${job.url}`)
+      }
+      if (job.method) {
+        fields.push(`${cyan('method')}  ${job.method}`)
+      }
+      if (job.enabled != null) {
+        fields.push(`${cyan('enabled')}  ${job.enabled}`)
+      }
+      if (job.projectId) {
+        fields.push(`${cyan('projectId')}  ${job.projectId}`)
+      }
+      if (job.lastExecutionTime) {
+        fields.push(`${cyan('lastExecution')}  ${job.lastExecutionTime}`)
+      }
+      if (job.lastExecutionStatus) {
+        fields.push(`${cyan('lastStatus')}  ${job.lastExecutionStatus}`)
+      }
+      if (job.creationTime) {
+        fields.push(`${cyan('created')}  ${job.creationTime}`)
+      }
+      if (job.lastEditTime) {
+        fields.push(`${cyan('edited')}   ${job.lastEditTime}`)
+      }
 
       if (fields.length > 0) {
         fields.forEach(line => console.log(line))
@@ -153,9 +175,7 @@ function jobsCommand() {
 
   // croncool jobs execute <jobId>
   withJson(
-    command
-      .command('execute <jobId>')
-      .description('execute a job immediately'),
+    command.command('execute <jobId>').description('execute a job immediately'),
   ).action(async (jobId, options) => {
     try {
       await ensureAuth()
@@ -194,4 +214,4 @@ function jobsCommand() {
   return command
 }
 
-module.exports = jobsCommand
+export default jobsCommand

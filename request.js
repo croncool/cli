@@ -1,7 +1,8 @@
 /* Copyright 2013 - 2026 Waiterio LLC */
-const createRequest = require('@monorepool/agentfirst/request.js')
-const getApiUrl = require('./getApiUrl.js')
-const { binaryName, envKeyName, session } = require('./cliConfig.js')
+import createRequest from '@monorepool/agentfirst/request.js'
+
+import { binaryName, envKeyName, session } from './cliConfig.js'
+import getApiUrl from './getApiUrl.js'
 
 // The CLI stays self-contained: it does not import @croncool/client (that
 // chain pulls in @monorepool/env/ports.js, which would leak the internal
@@ -15,4 +16,4 @@ const { binaryName, envKeyName, session } = require('./cliConfig.js')
 // A stored session wins over the environment key, so a globally exported
 // CRONCOOL_API_KEY cannot silently hijack an interactive login. Errors carry
 // `.status` and `.body`, and terminal 401/403s append the login hint.
-module.exports = createRequest({ getApiUrl, session, envKeyName, binaryName })
+export default createRequest({ getApiUrl, session, envKeyName, binaryName })

@@ -1,5 +1,5 @@
 /* Copyright 2013 - 2026 Waiterio LLC */
-const createSessionStore = require('@monorepool/agentfirst/sessionStore.js')
+import createSessionStore from '@monorepool/agentfirst/sessionStore.js'
 
 // The one place the croncool CLI is parameterized for the shared
 // @monorepool/agentfirst factories:
@@ -17,4 +17,5 @@ const appUrl = 'https://app.cron.cool'
 const envKeyName = 'CRONCOOL_API_KEY'
 const session = createSessionStore({ productDirName: 'croncool' })
 
-module.exports = { binaryName, appUrl, envKeyName, session }
+// eslint-disable-next-line @stylistic/object-curly-newline
+export { appUrl, binaryName, envKeyName, session }

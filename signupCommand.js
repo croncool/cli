@@ -1,7 +1,8 @@
 /* Copyright 2013 - 2026 Waiterio LLC */
-const agentfirstSignupCommand = require('@monorepool/agentfirst/signupCommand.js')
-const { appUrl, binaryName, session } = require('./cliConfig.js')
-const getApiUrl = require('./getApiUrl.js')
+import agentfirstSignupCommand from '@monorepool/agentfirst/signupCommand.js'
+
+import { appUrl, binaryName, session } from './cliConfig.js'
+import getApiUrl from './getApiUrl.js'
 
 // The step that used to need a person. `login` assumes the account exists;
 // an agent pointed at cron.cool for the first time has no account to log
@@ -26,4 +27,4 @@ function signupCommand() {
   })
 }
 
-module.exports = signupCommand
+export default signupCommand

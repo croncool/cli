@@ -1,10 +1,17 @@
 /* Copyright 2013 - 2026 Waiterio LLC */
-const esbuild = require('esbuild')
-const path = require('path')
-const fs = require('fs')
-const packageJson = require('../package.json')
 
-const distDir = path.resolve(__dirname, '../dist')
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { build } from 'esbuild'
+
+const scriptsDirectory = fileURLToPath(new URL('.', import.meta.url))
+const packageJson = JSON.parse(
+  fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+)
+
+const distDir = path.resolve(scriptsDirectory, '../dist')
 
 // Clean dist directory
 if (fs.existsSync(distDir)) {
@@ -15,20 +22,19 @@ fs.mkdirSync(distDir, { recursive: true })
 // External dependencies that will be installed from npm
 const external = Object.keys(packageJson.dependencies || {})
 
-esbuild
-  .build({
-    entryPoints: [path.resolve(__dirname, '../index.js')],
-    bundle: true,
-    platform: 'node',
-    target: 'node18',
-    outfile: path.resolve(distDir, 'index.js'),
-    format: 'cjs',
-    external,
-    // The source index.js already has #!/usr/bin/env node shebang
-    // esbuild will preserve it at the top of the bundle
-    minify: false,
-    sourcemap: false,
-  })
+build({
+  entryPoints: [path.resolve(scriptsDirectory, '../index.js')],
+  bundle: true,
+  platform: 'node',
+  target: 'node18',
+  outfile: path.resolve(distDir, 'index.js'),
+  format: 'esm',
+  external,
+  // The source index.js already has #!/usr/bin/env node shebang
+  // esbuild will preserve it at the top of the bundle
+  minify: false,
+  sourcemap: false,
+})
   .then(() => {
     fs.chmodSync(path.resolve(distDir, 'index.js'), 0o755)
 
@@ -39,9 +45,9 @@ esbuild
     // The canonical source only exists inside the waiterio monorepo — builds
     // from the public github.com/croncool/cli mirror skip the copy and keep
     // whatever skills/ they already have.
-    const skillsDir = path.resolve(__dirname, '../skills')
+    const skillsDir = path.resolve(scriptsDirectory, '../skills')
     const canonicalSkillsDir = path.resolve(
-      __dirname,
+      scriptsDirectory,
       '../../skills/public/skills',
     )
     if (fs.existsSync(canonicalSkillsDir)) {

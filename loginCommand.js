@@ -1,12 +1,18 @@
 /* Copyright 2013 - 2026 Waiterio LLC */
-const agentfirstLoginCommand = require('@monorepool/agentfirst/loginCommand.js')
-const { appUrl, binaryName, envKeyName, session } = require('./cliConfig.js')
-const api = require('./request.js')
+import agentfirstLoginCommand from '@monorepool/agentfirst/loginCommand.js'
 
-// `croncool login` — the shared dual-mode factory:
+import { appUrl, binaryName, envKeyName, session } from './cliConfig.js'
+import getApiUrl from './getApiUrl.js'
+import packageJson from './package.json' with { type: 'json' }
+import api from './request.js'
+
+// `croncool login` — the shared login factory:
 //
 //   --browser    the historical flow: opens app.cron.cool/cli, receives the
-//                tokens on a localhost callback
+//                tokens on a localhost callback, and can also be finished
+//                from another device
+//   --device     approve a one-time code on app.cron.cool/cli from a phone or
+//                another computer (QR code); works without a terminal
 //   --with-key   masked prompt for an API key secret (never an argument —
 //                argv lands in shell history and `ps`), verified with one
 //                cheap authenticated GET before it is stored
@@ -17,6 +23,8 @@ function loginCommand() {
   return agentfirstLoginCommand({
     binaryName,
     appUrl,
+    getApiUrl,
+    version: packageJson.version,
     envKeyName,
     session,
     verify: async () => {
@@ -27,4 +35,4 @@ function loginCommand() {
   })
 }
 
-module.exports = loginCommand
+export default loginCommand
