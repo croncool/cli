@@ -1,6 +1,7 @@
 /* Copyright 2013 - 2026 Waiterio LLC */
 import agentfirstLoginCommand from '@monorepool/agentfirst/loginCommand.js'
 
+import brand from './brand.js'
 import { appUrl, binaryName, envKeyName, session } from './cliConfig.js'
 import getApiUrl from './getApiUrl.js'
 import packageJson from './package.json' with { type: 'json' }
@@ -21,6 +22,7 @@ import api from './request.js'
 // instructions instead of hanging on a browser that will never open.
 function loginCommand() {
   return agentfirstLoginCommand({
+    ...brand,
     binaryName,
     appUrl,
     getApiUrl,

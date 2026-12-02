@@ -2,6 +2,7 @@
 import createEnsureAuth from '@monorepool/agentfirst/ensureAuth.js'
 import loginWithBrowser from '@monorepool/agentfirst/loginWithBrowser.js'
 
+import brand from './brand.js'
 import { appUrl, binaryName, envKeyName, session } from './cliConfig.js'
 import getApiUrl from './getApiUrl.js'
 import packageJson from './package.json' with { type: 'json' }
@@ -28,6 +29,7 @@ export default async function ensureAuth() {
   if (!resolved.mode) {
     // resolveAuth only returns an empty mode on a TTY; headless it throws.
     await loginWithBrowser({
+      ...brand,
       appUrl,
       getApiUrl,
       binaryName,

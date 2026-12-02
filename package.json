@@ -1,10 +1,13 @@
 {
   "name": "croncool",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": false,
   "description": "croncool cli to manage cron jobs and more",
   "license": "Apache-2.0",
-  "repository": "github:croncool/cli",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/croncool/cli.git"
+  },
   "homepage": "https://www.cron.cool/developers/",
   "author": "Croncool",
   "type": "module",
@@ -14,7 +17,7 @@
   },
   "main": "./dist/index.js",
   "bin": {
-    "croncool": "./bin/croncool.js"
+    "croncool": "bin/croncool.js"
   },
   "engines": {
     "node": ">=18.0.0"
